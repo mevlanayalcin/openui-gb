@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BURN THE CARTRIDGE &mdash; OpenUI Lang on a DMG-01</title>
+<style>
+  :root{
+    --shell:#c8c5bd;
+    --shell-dark:#a8a49b;
+    --shell-line:#8e8a82;
+    --bezel:#2a2b27;
+    --bezel-edge:#45463f;
+    --lcd:#9bbc0f;
+    --ink:#1d1f1a;
+    --panel:#12140f;
+    --panel-edge:#2d3128;
+    --green:#8bac0f;
+    --amber:#ffb000;
+    --red:#e0352b;
+    --text:#d9ddcd;
+    --muted:#8b927f;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 700px at 18% 2%, #242a22 0%, #101210 55%, #080908 100%);
+    color:var(--text);
+    font:14px/1.45 "SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+    letter-spacing:.01em;
+  }
+  body::before{
+    content:"";
+    position:fixed;inset:0;pointer-events:none;z-index:50;
+    background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px);
+    mix-blend-mode:overlay;
+  }
+  .wrap{
+    max-width:1280px;margin:0 auto;padding:28px 22px 60px;
+    display:grid;grid-template-columns:minmax(420px,560px) minmax(380px,1fr);
+    gap:34px;align-items:start;
+  }
+  header.colophon{grid-column:1/-1;display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:2px}
+  header.colophon h1{
+    margin:0;font-size:17px;letter-spacing:.26em;font-weight:700;color:#eef1e3;
+    text-transform:uppercase;
+  }
+  header.colophon .sub{color:var(--muted);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+  header.colophon .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green)}
+
+  /* ---------------------------------------------------------- hardware */
+  .hardware{position:relative;filter:drop-shadow(0 26px 44px rgba(0,0,0,.6))}
+  .gameboy{
+    position:relative;
+    background:
+      linear-gradient(145deg,#d3d0c8 0%,var(--shell) 34%,#bab7ae 70%,#b0ada4 100%);
+    border-radius:14px 14px 42px 14px;
+    border:1px solid #e1ded6;
+    box-shadow:
+      inset 0 2px 0 rgba(255,255,255,.55),
+      inset 0 -8px 18px rgba(0,0,0,.22),
+      0 2px 0 #6f6c65;
+    padding:18px 22px 22px;
+  }
+  .gameboy::after{
+    content:"";
+    position:absolute;left:0;right:0;top:0;height:46%;
+    border-radius:14px 14px 0 0;pointer-events:none;
+    background:linear-gradient(180deg,rgba(255,255,255,.16),transparent);
+  }
+  .topline{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;position:relative;z-index:1}
+  .brand{display:flex;flex-direction:column;gap:1px}
+  .brand .nintendo{
+    font:italic 700 15px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.14em;
+    color:#3e4170;
+  }
+  .brand .model{font:700 22px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.08em;color:#4d4f45}
+  .brand .model span{font-size:11px;letter-spacing:.32em;color:#77796e;margin-left:5px}
+  .power{display:flex;align-items:center;gap:6px;color:#7b4a2c;font-size:10px;letter-spacing:.18em;text-transform:uppercase}
+  .led{width:11px;height:11px;border-radius:50%;background:#3a1712;border:1px solid #2a0f0a;box-shadow:inset 0 0 4px #000}
+  .led.live{background:radial-gradient(circle at 35% 35%,#ff6a4d,var(--red) 60%,#7a0f0a);box-shadow:0 0 10px rgba(224,53,43,.85)}
+
+  .screen-shell{
+    position:relative;z-index:1;
+    background:linear-gradient(160deg,#3b3c36,#252620 55%,#1d1e19);
+    border-radius:9px 9px 28px 9px;
+    border:1px solid #12130f;
+    box-shadow:inset 0 2px 7px rgba(0,0,0,.85), inset 0 -1px 0 rgba(255,255,255,.08);
+    padding:18px 26px 16px;
+  }
+  .screen-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:#8d9082;font-size:9px;letter-spacing:.2em;text-transform:uppercase}
+  .screen-meta .line{height:1px;flex:1;margin:0 10px;background:linear-gradient(90deg,transparent,#4a4c43,transparent)}
+  .lcd-frame{
+    position:relative;background:#0b0c08;border-radius:3px;padding:7px;
+    box-shadow:inset 0 0 0 1px #000, 0 0 0 1px #4d4f45;
+  }
+  #lcd{
+    display:block;width:100%;height:auto;aspect-ratio:160/144;
+    image-rendering:pixelated;image-rendering:crisp-edges;
+    background:var(--lcd);border-radius:1px;
+    box-shadow:inset 0 0 26px rgba(0,0,0,.35);
+  }
+  .lcd-frame::after{
+    content:"";position:absolute;inset:7px;pointer-events:none;border-radius:1px;
+    background:
+      radial-gradient(120% 80% at 20% 0%,rgba(255,255,255,.18),transparent 45%),
+      repeating-linear-gradient(0deg,rgba(0,0,0,.045) 0 1px,transparent 1px 2px);
+    mix-blend-mode:screen;opacity:.7;
+  }
+  .under-screen{display:flex;align-items:center;justify-content:space-between;margin-top:9px;color:#8d9082;font-size:9px;letter-spacing:.18em;text-transform:uppercase}
+  .link-leds{display:flex;gap:12px}
+  .lamp{display:flex;align-items:center;gap:5px}
+  .lamp i{width:8px;height:8px;border-radius:50%;background:#1c221a;border:1px solid #0c0f0a;display:block}
+  .lamp.tx i{box-shadow:0 0 0 transparent;transition:box-shadow .06s}
+  .lamp.tx.hot i{background:#c9ff3d;box-shadow:0 0 10px #a6ff2f}
+  .lamp.rx i{transition:box-shadow .06s}
+  .lamp.rx.hot i{background:var(--amber);box-shadow:0 0 10px var(--amber)}
+
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px;position:relative;z-index:1}
+  .dpad{
+    position:relative;width:150px;height:150px;margin:6px auto 0;
+    filter:drop-shadow(0 4px 0 #6d6a63) drop-shadow(0 7px 7px rgba(0,0,0,.35));
+  }
+  .dpad .cross{position:absolute;background:#2f312c;border-radius:3px}
+  .dpad .up{left:50px;top:0;width:50px;height:50px;border-radius:7px 7px 0 0}
+  .dpad .down{left:50px;bottom:0;width:50px;height:50px;border-radius:0 0 7px 7px}
+  .dpad .left{left:0;top:50px;width:50px;height:50px;border-radius:7px 0 0 7px}
+  .dpad .right{right:0;top:50px;width:50px;height:50px;border-radius:0 7px 7px 0}
+  .dpad .hub{left:50px;top:50px;width:50px;height:50px;background:#33352f}
+  .dpad .hub::after{content:"";position:absolute;inset:15px;border-radius:50%;background:#2a2c27;box-shadow:inset 0 1px 3px #000}
+  .dpad button{
+    position:absolute;z-index:2;border:0;background:transparent;cursor:pointer;
+    color:#0e100c;font:700 15px/1 monospace;text-shadow:0 1px 0 rgba(255,255,255,.25);
+    touch-action:none;
+  }
+  .dpad button:active,.dpad button.on{background:rgba(0,0,0,.18);border-radius:6px}
+  .dpad .up{left:50px;top:0;width:50px;height:50px}
+  .dpad .down{left:50px;top:100px;width:50px;height:50px}
+  .dpad .left{left:0;top:50px;width:50px;height:50px}
+  .dpad .right{left:100px;top:50px;width:50px;height:50px}
+  .ab{display:flex;gap:16px;justify-content:center;align-items:center;margin-top:26px;transform:rotate(-24deg)}
+  .ab button{
+    width:58px;height:58px;border-radius:50%;border:1px solid #6f2f46;
+    background:radial-gradient(circle at 36% 30%,#c04a70,#8f2347 62%,#65132f);
+    color:#f3d9e2;font:700 20px/1 "Helvetica Neue",Arial,sans-serif;
+    box-shadow:0 5px 0 #4a0e22,0 8px 10px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.35);
+    cursor:pointer;touch-action:none;letter-spacing:.02em;
+  }
+  .ab button:active,.ab button.on{transform:translateY(4px);box-shadow:0 1px 0 #4a0e22,0 3px 5px rgba(0,0,0,.4)}
+  .startselect{display:flex;gap:14px;justify-content:center;margin-top:22px}
+  .pill{
+    width:58px;height:15px;border-radius:9px;border:1px solid #6c6a63;
+    background:linear-gradient(180deg,#77756d,#4d4b46);color:#151611;
+    font:700 8px/1 monospace;letter-spacing:.14em;text-transform:uppercase;
+    transform:rotate(-24deg);cursor:pointer;touch-action:none;
+    box-shadow:0 3px 0 #3e3c37,inset 0 1px 0 rgba(255,255,255,.28);
+  }
+  .pill:active,.pill.on{transform:rotate(-24deg) translateY(2px);box-shadow:0 1px 0 #3e3c37}
+  .speaker{display:flex;flex-direction:column;gap:4px;justify-content:flex-end;align-items:flex-end;padding-bottom:6px}
+  .speaker .row{display:flex;gap:4px}
+  .speaker i{width:6px;height:6px;border-radius:50%;background:#7a776f;box-shadow:inset 0 1px 1px #4d4a44,0 1px 0 rgba(255,255,255,.4)}
+  .speaker .hint{margin-top:8px;font-size:8px;letter-spacing:.16em;color:#77746c;text-transform:uppercase}
+
+  /* ------------------------------------------------------------- panel */
+  .panel{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .card{
+    background:linear-gradient(180deg,rgba(27,31,23,.96),rgba(16,18,14,.96));
+    border:1px solid var(--panel-edge);border-radius:10px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 10px 30px rgba(0,0,0,.25);
+    overflow:hidden;
+  }
+  .card h2{
+    margin:0;padding:11px 14px;font-size:10px;letter-spacing:.24em;text-transform:uppercase;
+    color:#b9c1a9;border-bottom:1px solid #262b21;background:rgba(255,255,255,.018);
+    display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;
+  }
+  .card h2 .tag{font-size:9px;color:var(--muted);letter-spacing:.12em}
+  .card .body{padding:13px 14px}
+  .presets{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .presets button:nth-child(5){grid-column:1/-1}
+  button.ui{
+    border:1px solid #3b4233;background:linear-gradient(180deg,#242a1e,#171b14);
+    color:#dfe5d1;border-radius:6px;padding:8px 9px;font:600 10px/1.2 inherit;
+    letter-spacing:.06em;text-align:left;cursor:pointer;transition:border-color .12s,background .12s;
+  }
+  button.ui:hover{border-color:#6f7d55;background:linear-gradient(180deg,#2c3424,#1a1f16)}
+  button.ui small{display:block;color:var(--muted);font-weight:400;font-size:9px;margin-top:3px}
+  button.ui.primary{background:linear-gradient(180deg,#4d6b1f,#31480f);border-color:#7ea43a;color:#f3ffd9}
+  button.ui.primary:hover{background:linear-gradient(180deg,#5b7d26,#3a5413)}
+  button.ui.ghost{background:transparent}
+  textarea{
+    width:100%;min-height:190px;resize:vertical;background:#0b0d09;color:#d7dec4;
+    border:1px solid #2e3528;border-radius:6px;padding:10px;font:11px/1.55 inherit;
+    caret-color:var(--green);outline:none;
+  }
+  textarea:focus{border-color:#6d8347;box-shadow:0 0 0 2px rgba(139,172,15,.12)}
+  .row{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+  .row button.ui{flex:1;text-align:center}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}
+  .fields label{display:flex;flex-direction:column;gap:4px;font-size:9px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+  .fields label.wide{grid-column:1/-1}
+  input[type=password],input[type=text]{
+    background:#0b0d09;border:1px solid #2e3528;border-radius:5px;color:#d7dec4;
+    padding:7px 8px;font:10px/1.3 inherit;outline:none;min-width:0;
+  }
+  input:focus{border-color:#6d8347}
+  .sse-status{margin-top:8px;font-size:10px;color:var(--muted);min-height:14px;word-break:break-word}
+  .sse-status.err{color:#ff8d7e}
+  .monitor{
+    display:grid;grid-template-columns:52px 1fr;gap:6px 10px;font-size:10px;
+  }
+  .monitor .k{color:var(--muted);letter-spacing:.12em;text-transform:uppercase;font-size:9px;padding-top:2px}
+  .monitor .v{color:#cfd8bb;font-variant-numeric:tabular-nums;word-break:break-all;line-height:1.5}
+  .monitor .v b{color:#eef6d8;font-weight:600}
+  .hexline{background:#0a0c08;border:1px solid #23291f;border-radius:4px;padding:5px 6px;min-height:22px;color:#a9b78d}
+  .meter{margin-top:8px}
+  .meter .label{display:flex;justify-content:space-between;font-size:9px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+  .bar{height:7px;border-radius:4px;background:#0a0c08;border:1px solid #252b20;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4d6b1f,#8bac0f);transition:width .3s}
+  .bar.rom i{background:linear-gradient(90deg,#3d5f6a,#68a9bd)}
+  .meter+.meter{margin-top:9px}
+  .foot{grid-column:1/-1;display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;color:#737a69;font-size:10px;letter-spacing:.08em;border-top:1px solid #20251c;padding-top:14px}
+  .foot a{color:#aab892;text-decoration:none;border-bottom:1px dotted #5b6647}
+  .foot a:hover{color:#e2eccc}
+  .download{display:flex;align-items:center;gap:10px;justify-content:space-between}
+  .download .meta{color:var(--muted);font-size:9px;letter-spacing:.08em}
+  .download a{
+    display:inline-block;background:linear-gradient(180deg,#3f5a17,#2b3f0d);border:1px solid #719438;
+    color:#f0ffd2;text-decoration:none;border-radius:6px;padding:9px 11px;font-size:10px;letter-spacing:.06em;
+  }
+  .download a:hover{background:linear-gradient(180deg,#4b6b1b,#334b10)}
+  .badge{display:inline-block;padding:2px 5px;border-radius:3px;background:#23291f;color:#9fae87;font-size:9px;letter-spacing:.08em}
+  .hidden{display:none!important}
+  @media(max-width:980px){
+    .wrap{grid-template-columns:1fr;max-width:640px;padding:18px 14px 44px}
+    header.colophon{grid-column:1}
+    .foot{grid-column:1}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="colophon">
+    <span class="dot"></span>
+    <h1>Burn the Cartridge</h1>
+    <span class="sub">OpenUI Lang 1.0 &middot; DMG-01 &middot; 8192 baud</span>
+  </header>
+
+  <section class="hardware" aria-label="Nintendo Game Boy DMG-01">
+    <div class="gameboy">
+      <div class="topline">
+        <div class="brand">
+          <span class="nintendo">Nintendo</span>
+          <span class="model">GAME BOY<span>DMG-01</span></span>
+        </div>
+        <div class="power"><span class="led live" id="powerLed"></span>Battery</div>
+      </div>
+
+      <div class="screen-shell">
+        <div class="screen-meta">
+          <span>Dot Matrix</span><span class="line"></span><span>Stereo Sound</span>
+        </div>
+        <div class="lcd-frame"><canvas id="lcd" width="160" height="144"></canvas></div>
+        <div class="under-screen">
+          <span id="lcdState">LISTENING</span>
+          <span class="link-leds">
+            <span class="lamp rx" id="rxLamp"><i></i>RX</span>
+            <span class="lamp tx" id="txLamp"><i></i>TX</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="dpad" aria-label="D-Pad">
+          <div class="cross up"></div><div class="cross down"></div>
+          <div class="cross left"></div><div class="cross right"></div>
+          <div class="cross hub"></div>
+          <button class="up" data-btn="up" aria-label="Up">&#9650;</button>
+          <button class="down" data-btn="down" aria-label="Down">&#9660;</button>
+          <button class="left" data-btn="left" aria-label="Left">&#9664;</button>
+          <button class="right" data-btn="right" aria-label="Right">&#9654;</button>
+        </div>
+        <div>
+          <div class="ab">
+            <button data-btn="b" aria-label="B">B</button>
+            <button data-btn="a" aria-label="A">A</button>
+          </div>
+          <div class="startselect">
+            <button class="pill" data-btn="select" aria-label="Select">Select</button>
+            <button class="pill" data-btn="start" aria-label="Start">Start</button>
+          </div>
+        </div>
+        <div class="speaker" aria-hidden="true">
+          <div class="row"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="row"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="row"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="row"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="hint">Phones &middot; Ext</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="card">
+      <h2>Stream a page <span class="tag">5 presets</span></h2>
+      <div class="body">
+        <div class="presets" id="presets"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>OpenUI Lang source <span class="tag" id="sourceMode">idle</span></h2>
+      <div class="body">
+        <textarea id="editor" spellcheck="false" aria-label="OpenUI Lang source"></textarea>
+        <div class="row">
+          <button class="ui primary" id="streamBtn">Stream to DMG</button>
+          <button class="ui" id="compileBtn">Compile instantly</button>
+          <button class="ui ghost" id="resetBtn">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Nebius Token Factory <span class="tag">optional live SSE</span></h2>
+      <div class="body">
+        <div class="fields">
+          <label class="wide">API key (kept in this tab, never stored)
+            <input type="password" id="apiKey" placeholder="sk-..." autocomplete="off">
+          </label>
+          <label>Model
+            <input type="text" id="model" value="meta-llama/Meta-Llama-3.1-70B-Instruct">
+          </label>
+          <label>Endpoint
+            <input type="text" id="endpoint" value="https://api.studio.nebius.ai/v1/chat/completions">
+          </label>
+          <label class="wide">Prompt
+            <input type="text" id="prompt" value="A compact live ops dashboard for the game cartridge launch">
+          </label>
+        </div>
+        <div class="row">
+          <button class="ui" id="askBtn">Ask &amp; stream reply</button>
+          <button class="ui ghost" id="cancelBtn">Stop</button>
+        </div>
+        <div class="sse-status" id="sseStatus">Waiting for a key. The ROM never sees the network.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Link cable &middot; 0xFF01 / 0xFF02 <span class="tag">live</span></h2>
+      <div class="body">
+        <div class="monitor">
+          <div class="k">Host<br>&rarr; GB</div>
+          <div class="v"><div class="hexline" id="rxHex">&mdash;</div></div>
+          <div class="k">GB<br>&rarr; host</div>
+          <div class="v"><div class="hexline" id="txHex">&mdash;</div></div>
+          <div class="k">Clock</div>
+          <div class="v">RX <b id="rxBytes">0</b> B &middot; TX <b id="txBytes">0</b> B &middot; <b id="txFrames">0</b> 0x5A frames</div>
+          <div class="k">0xFF01<br>0xFF02</div>
+          <div class="v">SB <b id="sbReg">0x00</b> &middot; SC <b id="scReg">0x80</b></div>
+          <div class="k">Queue</div>
+          <div class="v"><b id="pending">0</b> bytes pending &middot; <b id="packets">0</b> packets emitted</div>
+        </div>
+        <div class="meter">
+          <div class="label"><span>ROM &middot; 32 KiB</span><span id="romText">32,768 / 32,768 B</span></div>
+          <div class="bar rom"><i id="romBar" style="width:100%"></i></div>
+        </div>
+        <div class="meter">
+          <div class="label"><span>WRAM &middot; 8 KiB</span><span id="wramText">3,135 / 8,192 B</span></div>
+          <div class="bar"><i id="wramBar" style="width:38.3%"></i></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Cartridge <span class="tag">real hardware</span></h2>
+      <div class="body download">
+        <div>
+          <div style="font-size:11px;color:#dbe3c6">openui.gb</div>
+          <div class="meta">Nintendo header &middot; checksum 0x83 &middot; 32768 bytes</div>
+        </div>
+        <a href="openui.gb" download="openui.gb">Download 32 KB ROM</a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>OpenUI Lang &rarr; C99 bridge &rarr; 0xA5 packets &rarr; SM83 + VRAM + APU &rarr; 0x5A replies</span>
+    <span>Keyboard: arrows &middot; Z / X &middot; Enter &middot; Shift &middot; <a href="#" id="audioBtn">audio off</a></span>
+  </footer>
+</div>
+
+<script>
+/* --------------------------------------------------------------- presets */
+const PRESETS = [
+  {
+    name: 'Tokyo Weekend',
+    hint: 'CardHeader + Tabs + Table',
+    src: `// Tokyo Weekend -- streamed statement by statement
+$umbrella = false
+header = CardHeader("Tokyo Weekend", "Sat 09:00 / Shibuya")
+alert = Callout("info", "Rain clears by noon", "carry a light jacket")
+tabs = Tabs([planTab, mapTab])
+planTab = TabItem("plan", "Plan", [summary, trip])
+summary = TextContent("Two days, three districts, one Suica card.")
+trip = Table([placeCol, timeCol])
+placeCol = Col("PLACE", ["HOTEL", "DINNER", "TRAIN"])
+timeCol = Col("WHEN", ["SHINJUKU", "21:30 EBISU", "YAMANOTE"])
+metric = MetricIndicatorInline("Steps", "18.4K", "up")
+alerts = SwitchGroup("Alerts", [pack], "card", $umbrella)
+pack = SwitchItem("Pack umbrella", "Rain later", "umbrella", false)
+timeline = Button("Open timeline", Action([@ToAssistant("Open the Tokyo weekend timeline")]), "primary")
+mapTab = TabItem("map", "Map", [area])
+area = TextContent("Shibuya -> Shinjuku -> Ebisu")
+`
+  },
+  {
+    name: 'SaaS Revenue',
+    hint: '5 bar chart + sparkline',
+    src: `// SaaS revenue board
+header = CardHeader("SaaS Revenue", "MRR / Last 5 qtrs")
+metric = MetricIndicatorInline("MRR", "$48.2K", "up")
+bars = BarChart(["Q1", "Q2", "Q3", "Q4", "Q5"], [revenue], "grouped", "Quarterly")
+revenue = Series("Revenue", [4, 7, 9, 12, 15])
+trend = LineChart(["W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8"], [signups], "linear", "Signups")
+signups = Series("Signups", [4, 5, 6, 7, 8, 10, 11, 12])
+note = Callout("warning", "Churn 1.8% up", "watch SMB")
+table = Table([kpiCol, valueCol])
+kpiCol = Col("KPI", ["NRR", "CAC PAYBACK"])
+valueCol = Col("VALUE", ["118%", "11 MO"])
+`
+  },
+  {
+    name: 'Live Burn',
+    hint: '16 point full-width line',
+    src: `// Live burn rate
+header = CardHeader("Live Burn", "Cash / 16 weeks")
+metric = MetricIndicatorWithStrikethrough("Runway", "11 mo", "down")
+chart = LineChart(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16"], [burn], "linear", "Cash remaining")
+burn = Series("Cash", [15, 14, 15, 13, 12, 13, 11, 10, 11, 9, 8, 9, 7, 6, 5, 4])
+note = Callout("error", "Burn +18% WoW", "cut infra spend")
+rows = Table([lineCol, moneyCol])
+lineCol = Col("LINE", ["PAYROLL", "INFRA"])
+moneyCol = Col("MONTHLY", ["$61K", "$9K"])
+cta = Button("Send board deck", Action([@OpenUrl("https://example.com/deck")]), "primary")
+`
+  },
+  {
+    name: 'Incident War-Room',
+    hint: 'Button + Switch + Callout',
+    src: `// Incident war-room
+$mute = false
+root = Card([head, crit, chart, facts, note, muteGroup, ack])
+head = CardHeader("Incident War-Room", "SEV-1 Payments API")
+crit = Callout("error", "P99>4.2s on API", "mitigating")
+chart = LineChart(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16"], [latency], "linear", "P99 latency 16m")
+latency = Series("Latency", [15, 14, 15, 13, 12, 13, 11, 10, 11, 9, 8, 9, 7, 6, 5, 4])
+facts = Table([fieldCol, valueCol])
+fieldCol = Col("FIELD", ["STATUS", "ONCALL", "REGION"])
+valueCol = Col("VALUE", ["MITIGATING", "R. TANAKA", "AP-NE-1"])
+note = TextContent("Failover done. Rollback of build 9931 in flight.")
+muteGroup = SwitchGroup("Alerts", [muteItem], "card", $mute)
+muteItem = SwitchItem("Mute pager", "Silence P1", "pager", false)
+ack = Button("Acknowledge", Action([@Set($mute, false), @ToAssistant("Acknowledge incident 4821")]), "primary")
+`
+  },
+  {
+    name: 'Launch Checklist',
+    hint: 'Steps, entity list, CTA',
+    src: `// Launch checklist
+$armed = false
+header = CardHeader("Launch Checklist", "DMG-01 / 32 KiB")
+progress = MetricIndicatorInline("Checks", "4 / 7", "flat")
+steps = Steps([s1, s2, s3])
+s1 = TextContent("ROM header and logo verified")
+s2 = TextContent("Link cable at 8192 baud")
+s3 = TextContent("WASM console mirrors the hardware")
+note = TextCallout("warning", "Flash cart needs a clean 32 KiB image", "no mapper")
+group = CheckBoxGroup("Pre-flight", [arm], "card", $armed)
+arm = CheckBoxItem("Arm the cartridge", "Ready to burn", "armed", false)
+go = Button("Ignite", Action([@Set($armed, true), @ToAssistant("Start the cartridge burn")]), "primary")
+`
+  }
+];
+
+/* ------------------------------------------------------------ boot glue */
+const $ = (id) => document.getElementById(id);
+const canvas = $('lcd');
+const g2d = canvas.getContext('2d', {alpha:false});
+let ready = false, frames = 0, lastStats = null;
+let audioCtx = null, audioNode = null, audioOn = false;
+let audioQueue = [], audioQueued = 0;
+let streamTimer = null, sseAbort = null;
+
+const JOY = {a:0x01,b:0x02,select:0x04,start:0x08,right:0x10,left:0x20,up:0x40,down:0x80};
+let padMask = 0;
+
+function setPad(bit, on) {
+  const m = JOY[bit];
+  if (!m) return;
+  if (on) padMask |= m; else padMask &= ~m;
+  Module.ccall('gbw_set_joypad','null',['number'],[padMask & 0xFF]);
+  const b = document.querySelector('[data-btn="'+bit+'"]');
+  if (b) b.classList.toggle('on', !!on);
+}
+
+function boot() {
+  ready = true;
+  const rc = Module.ccall('gbw_init','number',[]);
+  if (rc !== 0) {
+    $('lcdState').textContent = 'ROM REJECTED';
+    console.error('gbw_init', rc);
+    return;
+  }
+  $('lcdState').textContent = 'BOOTING';
+  requestAnimationFrame(loop);
+  setInterval(pollStats, 160);
+}
+
+let lastT = 0, acc = 0;
+function loop(now) {
+  if (!ready) return;
+  if (!lastT) lastT = now;
+  acc += Math.min(now - lastT, 100);
+  lastT = now;
+  let ran = 0;
+  while (acc >= 16.7 && ran < 3) {
+    Module.ccall('gbw_frame','null',[]);
+    const ptr = Module.ccall('gbw_framebuffer_ptr','number',[]);
+    const view = new Uint8ClampedArray(Module.HEAPU8.buffer, ptr, 160*144*4);
+    g2d.putImageData(new ImageData(view, 160, 144), 0, 0);
+    queueAudio();
+    frames++;
+    acc -= 16.7;
+    ran++;
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ------------------------------------------------------------- audio */
+function queueAudio() {
+  if (!audioOn) return;
+  const ptr = Module.ccall('gbw_audio_ptr','number',[]);
+  const len = Module.ccall('gbw_audio_len','number',[]);
+  const samples = new Float32Array(Module.HEAPF32.buffer, ptr, len).slice();
+  audioQueue.push(samples);
+  audioQueued += samples.length;
+  while (audioQueued > 32768 && audioQueue.length > 2) {
+    const drop = audioQueue.shift();
+    audioQueued -= drop.length;
+  }
+}
+
+function audioStart() {
+  if (audioCtx) { audioCtx.resume(); audioOn = true; return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audioCtx = new AC({sampleRate: 32768});
+  audioNode = audioCtx.createScriptProcessor(1024, 0, 2);
+  let carry = null;
+  audioNode.onaudioprocess = (ev) => {
+    const l = ev.outputBuffer.getChannelData(0);
+    const r = ev.outputBuffer.getChannelData(1);
+    let o = 0;
+    while (o < l.length) {
+      if (!audioQueue.length) {
+        while (o < l.length) { l[o] = 0; r[o] = 0; o++; }
+        break;
+      }
+      const chunk = audioQueue[0];
+      let i = chunk.__pos || 0;
+      for (; i + 1 < chunk.length && o < l.length; i += 2, o++) {
+        l[o] = chunk[i];
+        r[o] = chunk[i + 1];
+      }
+      if (i >= chunk.length - 1) { audioQueue.shift(); audioQueued -= chunk.length; }
+      else chunk.__pos = i;
+    }
+  };
+  audioNode.connect(audioCtx.destination);
+  audioOn = true;
+}
+
+function audioToggle() {
+  if (!audioOn) { audioStart(); $('audioBtn').textContent = 'audio on'; }
+  else {
+    audioOn = false;
+    audioQueue = []; audioQueued = 0;
+    if (audioCtx) audioCtx.suspend();
+    $('audioBtn').textContent = 'audio off';
+  }
+}
+
+/* ------------------------------------------------------------ input */
+document.querySelectorAll('[data-btn]').forEach(btn => {
+  const bit = btn.dataset.btn;
+  const down = (e) => { e.preventDefault(); setPad(bit, true); btn.setPointerCapture && btn.setPointerCapture(e.pointerId); };
+  const up = (e) => { e.preventDefault(); setPad(bit, false); };
+  btn.addEventListener('pointerdown', down);
+  btn.addEventListener('pointerup', up);
+  btn.addEventListener('pointercancel', up);
+  btn.addEventListener('pointerleave', up);
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+});
+
+const KEYMAP = {
+  ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right',
+  z:'a', Z:'a', x:'b', X:'b',
+  Enter:'start', Shift:'select'
+};
+window.addEventListener('keydown', (e) => {
+  const b = KEYMAP[e.key];
+  if (b) { e.preventDefault(); setPad(b, true); }
+});
+window.addEventListener('keyup', (e) => {
+  const b = KEYMAP[e.key];
+  if (b) { e.preventDefault(); setPad(b, false); }
+});
+
+/* ------------------------------------------------------------ presets */
+function buildPresets() {
+  const box = $('presets');
+  PRESETS.forEach((p, i) => {
+    const b = document.createElement('button');
+    b.className = 'ui' + (i === 3 ? ' primary' : '');
+    b.innerHTML = p.name + '<small>' + p.hint + '</small>';
+    b.addEventListener('click', () => { $('editor').value = p.src; streamSource(); });
+    box.appendChild(b);
+  });
+}
+
+/* ------------------------------------------------------- source stream */
+function streamSource() {
+  stopStream();
+  const src = $('editor').value;
+  $('sourceMode').textContent = 'streaming';
+  /* Reset the page without rebooting the SM83. */
+  Module.ccall('gbw_compile_openui','number',['string'],['']);
+  let i = 0;
+  streamTimer = setInterval(() => {
+    if (i >= src.length) {
+      Module.ccall('gbw_finish_openui','null',[]);
+      clearInterval(streamTimer); streamTimer = null;
+      $('sourceMode').textContent = 'stream done';
+      return;
+    }
+    const chunk = src.slice(i, i + 3);
+    i += chunk.length;
+    Module.ccall('gbw_feed_openui','number',['string','number'],[chunk, chunk.length]);
+  }, 9);
+}
+
+function stopStream() {
+  if (streamTimer) { clearInterval(streamTimer); streamTimer = null; }
+}
+
+function compileNow() {
+  stopStream();
+  Module.ccall('gbw_compile_openui','number',['string'],[$('editor').value]);
+  $('sourceMode').textContent = 'compiled';
+}
+
+function resetGB() {
+  stopStream();
+  Module.ccall('gbw_reset','null',[]);
+  $('sourceMode').textContent = 'reset';
+}
+
+/* -------------------------------------------------------------- stats */
+function pollStats() {
+  if (!ready) return;
+  try {
+    const s = JSON.parse(Module.ccall('gbw_get_link_stats_json','string',[]));
+    $('rxBytes').textContent = s.rxBytes;
+    $('txBytes').textContent = s.tx_bytes || 0;
+    $('txFrames').textContent = s.txFrames;
+    $('pending').textContent = s.pending;
+    $('packets').textContent = s.packets;
+    $('sbReg').textContent = '0x' + (s.sb || 0).toString(16).toUpperCase().padStart(2,'0');
+    $('scReg').textContent = '0x' + (s.sc || 0).toString(16).toUpperCase().padStart(2,'0');
+    const wram = s.wramUsed || 3135;
+    $('wramText').textContent = wram.toLocaleString('en-US') + ' / 8,192 B';
+    $('wramBar').style.width = (100 * wram / 8192).toFixed(1) + '%';
+    $('rxHex').textContent = s.lastRxHex || '\u2014';
+    $('txHex').textContent = s.lastTxHex || '\u2014';
+    if (lastStats) {
+      if (s.rxBytes > lastStats.rxBytes) blink('rxLamp');
+      if (s.tx_bytes > (lastStats.tx_bytes || 0)) blink('txLamp');
+    }
+    lastStats = s;
+    const events = JSON.parse(Module.ccall('gbw_drain_events_json','string',[]));
+    if (events.length) handleEvents(events);
+  } catch (e) { /* stats must never break the frame loop */ }
+}
+
+function blink(id) {
+  const el = $(id);
+  el.classList.add('hot');
+  clearTimeout(el.__t);
+  el.__t = setTimeout(() => el.classList.remove('hot'), 110);
+}
+
+function handleEvents(evs) {
+  for (const e of evs) {
+    if (e.type === 'action') { $('lcdState').textContent = 'ACTION ' + e.id; }
+    else if (e.type === 'toggle') { $('lcdState').textContent = 'TOGGLE ' + e.text + '=' + e.value; }
+    else if (e.type === 'tab') { $('lcdState').textContent = 'TAB ' + e.value; }
+    else if (e.type === 'assistant') {
+      $('lcdState').textContent = 'ASSISTANT';
+      console.log('[@ToAssistant]', e.text);
+    }
+    else if (e.type === 'open_url') {
+      $('lcdState').textContent = 'OPEN URL';
+      console.log('[@OpenUrl]', e.text);
+    }
+    else if (e.type === 'stream_done') { $('lcdState').textContent = 'LINK'; }
+    else if (e.type === 'error') { $('lcdState').textContent = 'ERR ' + e.text; }
+  }
+}
+
+/* --------------------------------------------------------- Nebius SSE */
+function setSse(text, err) {
+  const el = $('sseStatus');
+  el.textContent = text;
+  el.classList.toggle('err', !!err);
+}
+
+async function askNebius() {
+  const key = $('apiKey').value.trim();
+  if (!key) { setSse('Paste a Nebius API key first. It stays in this tab.', true); return; }
+  stopStream();
+  if (sseAbort) sseAbort.abort();
+  sseAbort = new AbortController();
+  const endpoint = $('endpoint').value.trim();
+  const model = $('model').value.trim();
+  const prompt = $('prompt').value.trim();
+  const system = 'You output OpenUI Lang 1.0 only. No markdown fences, no prose. ' +
+    'Use CardHeader, TextContent, Callout, MetricIndicatorInline, BarChart, LineChart, Series, ' +
+    'Table, Col, Tabs, TabItem, Button, SwitchGroup, SwitchItem. Every statement is id = Component(...) ' +
+    'or $state = default. Keep it under 40 statements.';
+  setSse('Connecting to ' + endpoint + ' ...');
+  $('sourceMode').textContent = 'sse live';
+  Module.ccall('gbw_compile_openui','number',['string'],['']);
+  let buffer = '';
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST', signal: sseAbort.signal,
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+      body: JSON.stringify({
+        model, stream: true, temperature: 0.4,
+        messages: [ {role:'system', content:system}, {role:'user', content:prompt} ]
+      })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + (await res.text()).slice(0,160));
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let raw = '';
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      raw += dec.decode(value, {stream:true});
+      let nl;
+      while ((nl = raw.indexOf('\n')) >= 0) {
+        const line = raw.slice(0, nl).trim();
+        raw = raw.slice(nl + 1);
+        if (!line.startsWith('data:')) continue;
+        const data = line.slice(5).trim();
+        if (data === '[DONE]') continue;
+        try {
+          const j = JSON.parse(data);
+          const delta = j.choices && j.choices[0] && j.choices[0].delta;
+          const text = delta && (delta.content || '');
+          if (text) {
+            buffer += text;
+            const clean = buffer.replace(/^```[a-z]*\n?/i, '').replace(/```$/,'');
+            $('editor').value = clean;
+            if (clean.length > 8) {
+              const slice = clean.slice(-4);
+              Module.ccall('gbw_feed_openui','number',['string','number'],[slice, slice.length]);
+            }
+            setSse('Streaming ' + buffer.length + ' chars over the cable ...');
+          }
+        } catch (e) { /* keepalive or partial chunk */ }
+      }
+    }
+    Module.ccall('gbw_finish_openui','null',[]);
+    setSse('Stream complete. ' + buffer.length + ' chars compiled.');
+    $('sourceMode').textContent = 'sse done';
+  } catch (e) {
+    if (e.name === 'AbortError') setSse('Stream stopped.');
+    else setSse(String(e.message || e), true);
+  } finally {
+    sseAbort = null;
+  }
+}
+
+/* --------------------------------------------------------------- wire */
+buildPresets();
+$('editor').value = PRESETS[3].src;
+$('streamBtn').addEventListener('click', streamSource);
+$('compileBtn').addEventListener('click', compileNow);
+$('resetBtn').addEventListener('click', resetGB);
+$('audioBtn').addEventListener('click', (e) => { e.preventDefault(); audioToggle(); });
+$('askBtn').addEventListener('click', askNebius);
+$('cancelBtn').addEventListener('click', () => { if (sseAbort) sseAbort.abort(); stopStream(); });
+window.addEventListener('beforeunload', stopStream);
+
+window.Module = {
+  onRuntimeInitialized: boot,
+  print: () => {},
+  printErr: (m) => console.warn('[gb]', m)
+};
+</script>
+<script src="openui_gb.js"></script>
+</body>
+</html>
