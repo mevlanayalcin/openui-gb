@@ -2,6 +2,14 @@
 
 `openui-gb` streams OpenUI Lang 1.0 over the 1989 Nintendo Game Boy Link Cable (serial interrupt, `SB` / `SC` at `0xFF01` / `0xFF02`, 8,192 baud) into a 32 KB DMG-01 cartridge, `rom/openui.gb`. The cartridge renders the page it receives (headers, cards, tables, callouts, 5-bar charts, 16-point sparklines, buttons, toggles, tabs) inside 8 KB WRAM, a 160x144 four-shade LCD and the 4-channel APU, then clocks fixed 5-byte interaction frames back up the same two wires when you press D-Pad or A.
 
+- **Play Live in Browser (Game Boy DMG-01 + 4-Ch Chiptune + Link Cable Monitor):** https://mevlanayalcin.github.io/openui-gb/
+- **Download 32 KB Cartridge ROM:** [rom/openui.gb](rom/openui.gb)
+- **Demo Video (with real DMG chiptune audio):** [demo/openui_gb_demo.mp4](demo/openui_gb_demo.mp4)
+
+![Boot screen](demo/01_gb_title.png)
+![SaaS 5-bar chart and sparkline](demo/03_gb_saas_bars.png)
+![Incident War-Room interactive toggle](demo/05_gb_incident_controls.png)
+
 ## Architecture
 
 ```

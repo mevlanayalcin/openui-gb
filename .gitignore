@@ -28,6 +28,9 @@ tests/gb_e2e_test
 *.a
 *.png
 *.ppm
+!demo/*.png
+!demo/*.jpg
+!demo/*.mp4
 
 # Local secrets
 .env
