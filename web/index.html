@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BURN THE CARTRIDGE &mdash; OpenUI Lang on a DMG-01</title>
+<link rel="icon" href="data:,">
+<title>BURN THE CARTRIDGE &mdash; OpenUI Lang · DMG ROM in a browser emulator</title>
 <style>
   :root{
     --shell:#c8c5bd;
@@ -238,6 +239,26 @@
     header.colophon{grid-column:1}
     .foot{grid-column:1}
   }
+
+  .wrap{gap:20px 34px;padding-top:18px;grid-template-columns:minmax(400px,490px) minmax(0,1fr);max-width:1220px}
+  .wrap *{min-width:0} .wrap .panel,.foot{overflow-wrap:anywhere}
+  .intro{padding:22px;border:1px solid #576445;border-radius:12px;background:linear-gradient(115deg,#27321d,#12150e 78%)}
+  .intro h2{font:700 clamp(25px,3vw,42px)/1.07 system-ui;letter-spacing:-.045em;color:#f7ffe5;margin:12px 0}
+  .intro p{font:16px/1.45 system-ui;color:#d0d6c6;margin:0 0 16px;max-width:52ch}
+  .intro small,.intro a{color:#c3ef79;letter-spacing:.08em;font-size:11px}
+  #receipt{display:block;color:#cefa82;background:#0e120a;padding:12px;margin:12px 0 0;border-radius:5px;font-size:14px}
+  #receipt.flash{animation:reply .55s ease-out} @keyframes reply{from{background:#527421}}
+  #sendA,#restart{padding:12px 18px;font:700 15px system-ui;min-height:44px}
+  #sendA{background:#cefa82;color:#17220d;border-color:#cefa82}
+  .intro button:disabled{opacity:.55;cursor:wait}
+  .intro nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .intro a{margin-left:auto} .ui small{color:#c6ccb9!important}
+  @media(min-width:981px){.hardware{position:sticky;top:8px}}
+  @media(max-width:980px){.wrap{grid-template-columns:minmax(0,1fr);gap:14px;padding:12px}.panel{display:contents}.intro{grid-row:2;padding:14px}.intro h2{margin:5px 0}.intro p{font-size:14px;margin-bottom:8px}#receipt{font-size:12px;padding:8px}.colophon .sub,.intro a{display:none}.hardware{max-width:440px;width:100%;margin:auto}}
+  @media(max-width:480px){.gameboy{padding:10px}.controls{zoom:.8}.intro small{font-size:10px}.wrap header.colophon h1{font-size:14px}.wrap .gameboy .screen-shell{padding:10px}.wrap .gameboy .screen-meta{letter-spacing:0}#sendA,#restart{padding:10px 12px}.presets small{letter-spacing:0}.wrap .gameboy .brand{font-size:14px}}
+  @media(prefers-reduced-motion:reduce){#receipt.flash{animation:none}}
+
+  button[data-btn]{touch-action:none}
 </style>
 </head>
 <body>
@@ -245,10 +266,10 @@
   <header class="colophon">
     <span class="dot"></span>
     <h1>Burn the Cartridge</h1>
-    <span class="sub">OpenUI Lang 1.0 &middot; DMG-01 &middot; 8192 baud</span>
+    <span class="sub">OpenUI Lang 1.0 &middot; DMG-01 emulator &middot; 8192 baud</span>
   </header>
 
-  <section class="hardware" aria-label="Nintendo Game Boy DMG-01">
+  <section class="hardware" aria-label="Game Boy DMG-01 emulator">
     <div class="gameboy">
       <div class="topline">
         <div class="brand">
@@ -304,6 +325,13 @@
   </section>
 
   <section class="panel">
+    <div class="intro">
+      <small>LIVE ROM &nbsp; / &nbsp; BROWSER EMULATOR &nbsp; / &nbsp; NO KEY</small>
+      <h2>This cartridge talks back.</h2>
+      <p>OpenUI sends a simulated outage to a Game Boy. Press A to toggle the pager. The cartridge replies over the emulated link cable.</p>
+      <nav><button class="ui" id="sendA" disabled>Press A</button><button class="ui" id="restart" disabled>Replay incident</button><a href="https://github.com/mevlanayalcin/openui-gb">SOURCE ↗</a></nav>
+      <output id="receipt" aria-live="polite">Booting the 32 KiB ROM…</output>
+    </div>
     <div class="card">
       <h2>Stream a page <span class="tag">5 presets</span></h2>
       <div class="body">
@@ -349,7 +377,7 @@
     </div>
 
     <div class="card">
-      <h2>Link cable &middot; 0xFF01 / 0xFF02 <span class="tag">live</span></h2>
+      <h2>Emulated link cable &middot; 0xFF01 / 0xFF02 <span class="tag">live</span></h2>
       <div class="body">
         <div class="monitor">
           <div class="k">Host<br>&rarr; GB</div>
@@ -375,7 +403,7 @@
     </div>
 
     <div class="card">
-      <h2>Cartridge <span class="tag">real hardware</span></h2>
+      <h2>Cartridge <span class="tag">ROM download</span></h2>
       <div class="body download">
         <div>
           <div style="font-size:11px;color:#dbe3c6">openui.gb</div>
@@ -476,7 +504,7 @@ progress = MetricIndicatorInline("Checks", "4 / 7", "flat")
 steps = Steps([s1, s2, s3])
 s1 = TextContent("ROM header and logo verified")
 s2 = TextContent("Link cable at 8192 baud")
-s3 = TextContent("WASM console mirrors the hardware")
+s3 = TextContent("WASM console runs the ROM")
 note = TextCallout("warning", "Flash cart needs a clean 32 KiB image", "no mapper")
 group = CheckBoxGroup("Pre-flight", [arm], "card", $armed)
 arm = CheckBoxItem("Arm the cartridge", "Ready to burn", "armed", false)
@@ -499,22 +527,62 @@ let padMask = 0;
 
 function setPad(bit, on) {
   const m = JOY[bit];
-  if (!m) return;
+  if (!ready || !m) return;
   if (on) padMask |= m; else padMask &= ~m;
   Module.ccall('gbw_set_joypad','null',['number'],[padMask & 0xFF]);
   const b = document.querySelector('[data-btn="'+bit+'"]');
   if (b) b.classList.toggle('on', !!on);
 }
 
+
+let releaseA, lastReply = 0, unlockAt = 0;
+function tapA() {
+  if (!ready || releaseA) return;
+  $('sendA').disabled = true;
+  unlockAt = frames + 60;
+  setPad('a', true);
+  releaseA = setTimeout(() => { setPad('a', false); releaseA = null; }, 135);
+}
+$('sendA').onclick = tapA;
+$('restart').onclick = () => {
+  if (sseAbort) return;
+  $('editor').value = PRESETS[3].src;
+  compileNow();
+};
+function showLink(s) {
+  const output = $('receipt');
+  if (s.txFrames !== lastReply) unlockAt = frames + 48;
+  const busy = frames < unlockAt || !s.ready || s.pending > 0 || streamTimer !== null || !!sseAbort;
+  $('sendA').disabled = busy;
+  $('restart').disabled = !!sseAbort;
+  const incident = s.stateJson?.['mute.pager'] != null;
+  const help = document.querySelector('.intro p');
+  const hint = incident ? 'OpenUI sends a simulated outage to a Game Boy. Press A to toggle the pager. The cartridge replies over the emulated link cable.' : 'Explore the cartridge with the D-pad and A. Replay the incident to try the two-way pager demo.';
+  if (help.textContent !== hint) help.textContent = hint;
+  const muted = s.stateJson?.['mute.pager'];
+  const status = muted == null ? '' : muted ? ' · Pager muted' : ' · Pager on';
+  const label = busy && !s.txFrames ? 'Host → ROM · Sending OpenUI…' : `ROM → host · ${s.txFrames} × 0x5A${status}`;
+  if (output.textContent !== label) output.textContent = label;
+  if (s.txFrames > lastReply) {
+    output.classList.remove('flash');
+    void output.offsetWidth;
+    output.classList.add('flash');
+  }
+  lastReply = s.txFrames;
+}
+
 function boot() {
-  ready = true;
+
   const rc = Module.ccall('gbw_init','number',[]);
   if (rc !== 0) {
     $('lcdState').textContent = 'ROM REJECTED';
+    $('receipt').textContent = 'ROM rejected. Reload to try again.';
     console.error('gbw_init', rc);
     return;
   }
   $('lcdState').textContent = 'BOOTING';
+  ready = true;
+  compileNow();
   requestAnimationFrame(loop);
   setInterval(pollStats, 160);
 }
@@ -611,14 +679,19 @@ const KEYMAP = {
   Enter:'start', Shift:'select'
 };
 window.addEventListener('keydown', (e) => {
+  if (!ready || e.target.closest?.('input,textarea,select,[contenteditable]') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Enter' && e.target.closest?.('button,a')) return;
   const b = KEYMAP[e.key];
   if (b) { e.preventDefault(); setPad(b, true); }
 });
 window.addEventListener('keyup', (e) => {
   const b = KEYMAP[e.key];
-  if (b) { e.preventDefault(); setPad(b, false); }
+  if (b && (padMask & JOY[b])) setPad(b, false);
 });
 
+window.addEventListener('blur', () => {
+  for (const bit of Object.keys(JOY)) if (padMask & JOY[bit]) setPad(bit, false);
+});
 /* ------------------------------------------------------------ presets */
 function buildPresets() {
   const box = $('presets');
@@ -665,7 +738,8 @@ function compileNow() {
 function resetGB() {
   stopStream();
   Module.ccall('gbw_reset','null',[]);
-  $('sourceMode').textContent = 'reset';
+  unlockAt = frames + 60;
+  compileNow();
 }
 
 /* -------------------------------------------------------------- stats */
@@ -689,6 +763,7 @@ function pollStats() {
       if (s.rxBytes > lastStats.rxBytes) blink('rxLamp');
       if (s.tx_bytes > (lastStats.tx_bytes || 0)) blink('txLamp');
     }
+    showLink(s);
     lastStats = s;
     const events = JSON.parse(Module.ccall('gbw_drain_events_json','string',[]));
     if (events.length) handleEvents(events);

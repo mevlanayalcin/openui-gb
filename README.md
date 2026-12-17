@@ -1,14 +1,20 @@
-# openui-gb — Burn The Cartridge
+# Burn the Cartridge · OpenUI on a Game Boy
 
-`openui-gb` streams OpenUI Lang 1.0 over the 1989 Nintendo Game Boy Link Cable (serial interrupt, `SB` / `SC` at `0xFF01` / `0xFF02`, 8,192 baud) into a 32 KB DMG-01 cartridge, `rom/openui.gb`. The cartridge renders the page it receives (headers, cards, tables, callouts, 5-bar charts, 16-point sparklines, buttons, toggles, tabs) inside 8 KB WRAM, a 160x144 four-shade LCD and the 4-channel APU, then clocks fixed 5-byte interaction frames back up the same two wires when you press D-Pad or A.
+**[Press A in the live demo](https://mevlanayalcin.github.io/openui-gb/)** · [Watch the browser-emulator capture](demo/openui_gb_demo.mp4) · [Download the ROM](rom/openui.gb)
 
-- **Play Live in Browser (Game Boy DMG-01 + 4-Ch Chiptune + Link Cable Monitor):** https://mevlanayalcin.github.io/openui-gb/
-- **Download 32 KB Cartridge ROM:** [rom/openui.gb](rom/openui.gb)
-- **Demo Video (with real DMG chiptune audio):** [demo/openui_gb_demo.mp4](demo/openui_gb_demo.mp4)
+The video uses the earlier demo’s chiptune soundtrack, not synchronized live audio.
 
-![Boot screen](demo/01_gb_title.png)
-![SaaS 5-bar chart and sparkline](demo/03_gb_saas_bars.png)
-![Incident War-Room interactive toggle](demo/05_gb_incident_controls.png)
+A payments API is down. Your pager is a Game Boy. Can you silence it from a 32 KiB cartridge?
+
+[![The emulator running Incident War-Room alongside its OpenUI source and return counter](demo/console.png)](https://mevlanayalcin.github.io/openui-gb/)
+
+### Try the round trip
+
+1. Open the console. The incident is simulated; the ROM is running in a browser emulator. No login, API key or model call is needed.
+2. **Press A**. Watch the LCD checkbox and the `0x5A` counter. The cartridge replies with a five-byte frame. The host updates `$mute.pager` and sends the updated page back.
+3. Press A again to reverse it. Or change `Payments API` in the OpenUI source and choose **Compile instantly** to put your own service name on the LCD.
+
+The host parses OpenUI Lang. The Game Boy draws the interface in four shades at 160 × 144 and handles input. The browser demo emulates the serial link; this is not footage of a physical console. Presets are authored examples; live model streaming is optional.
 
 ## Architecture
 
@@ -123,6 +129,7 @@ make e2e                                    # 3838 frames, screenshots, report
 ### Browser console
 
 ```sh
+git clone --branch gh-pages --single-branch https://github.com/mevlanayalcin/openui-gb.git web-dist
 cd web-dist
 python3 -m http.server 8000
 # http://127.0.0.1:8000/
@@ -137,7 +144,7 @@ Serve over HTTP; `file://` breaks the wasm fetch. The build is single-threaded o
 
 ### Standalone cartridge
 
-`rom/openui.gb` is committed, so it runs without building anything: mGBA, SameBoy, an Analogue Pocket, or a flash cart in a real DMG-01 / CGB (it boots in DMG mode; ROM-only, no MBC, no save RAM).
+`rom/openui.gb` is committed. Open it in a DMG-compatible emulator such as mGBA or SameBoy. This release was tested in emulation only.
 
 - `START` cycles three offline demos, `SELECT` cycles the four palettes, `B` returns to the title.
 - Desktop emulators link two running cartridges to each other; they do not hand a host process raw bytes on `SB` / `SC`. The streaming path is exercised by the in-repo `peanut_gb` harness (`tools/boot_test`, `tests/gb_e2e_test`) and by the browser console, both of which drive the serial registers directly.
